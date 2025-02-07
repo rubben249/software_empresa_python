@@ -194,12 +194,62 @@ def abrir_admin():
     ventana_admin = tk.Toplevel()
     ventana_admin.title("Panel de Administrador")
     centrar_ventana(ventana_admin, 800, 800)
-    tk.Label(ventana_admin, text="Bienvenido Administrador").pack()
-    tk.Button(ventana_admin, text="Gestionar Productos", command=lambda: cerrar_y_abrir(ventana_admin, gestionar_productos)).pack()
-    tk.Button(ventana_admin, text="Gestionar Proveedores", command=lambda: cerrar_y_abrir(ventana_admin, gestionar_proveedores)).pack()
-    tk.Button(ventana_admin, text="Ver Gráficos", command=mostrar_graficos).pack()
-    tk.Button(ventana_admin, text="Ver Inventario", command=ver_inventario).pack()
-    tk.Button(ventana_admin, text="Salir", command=lambda: cerrar_y_abrir(ventana, validar_login)).pack()
+    aplicar_tema_oscuro(ventana_admin)
+
+    tk.Label(ventana_admin, text="Bienvenido Administrador", bg="black", fg="white").pack()
+    tk.Button(ventana_admin, text="Gestionar Productos", command=lambda: cerrar_y_abrir(ventana_admin, gestionar_productos), bg="black", fg="white").pack()
+    tk.Button(ventana_admin, text="Gestionar Proveedores", command=lambda: cerrar_y_abrir(ventana_admin, gestionar_proveedores), bg="black", fg="white").pack()
+    tk.Button(ventana_admin, text="Ver Gráficos", command=mostrar_graficos, bg="black", fg="white").pack()
+    tk.Button(ventana_admin, text="Ver Inventario", command=ver_inventario, bg="black", fg="white").pack()
+    tk.Button(ventana_admin, text="Mensajes", command=mostrar_mensajes, bg="red", fg="white").pack()
+    tk.Button(ventana_admin, text="Salir", command=lambda: cerrar_y_abrir(ventana, validar_login), bg="black", fg="white").pack()
+
+# mostrar_mensajes(): Función encargada de mostrar los mensajes de stock bajo
+def mostrar_mensajes():
+    ventana_mensajes = tk.Toplevel()
+    ventana_mensajes.title("Mensajes de Stock Bajo")
+    centrar_ventana(ventana_mensajes, 800, 800)
+
+    tk.Label(ventana_mensajes, text="Productos con Stock Bajo", bg="black", fg="white", font=("Arial", 14, "bold")).pack()
+
+    conn = conectar_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT p.id, p.nombre, p.cantidad, p.precio, prov.nombre, prov.telefono 
+        FROM productos p 
+        LEFT JOIN proveedores prov ON p.proveedor_id = prov.id
+    """)
+    productos = cursor.fetchall()
+    conn.close()
+
+    frame = tk.Frame(ventana_mensajes, bg="black")
+    frame.pack(fill=tk.BOTH, expand=True)
+
+    tree = ttk.Treeview(frame, columns=("ID", "Nombre", "Cantidad", "Precio", "Proveedor", "Teléfono"), show="headings")
+    
+    tree.heading("ID", text="ID")
+    tree.heading("Nombre", text="Nombre")
+    tree.heading("Cantidad", text="Cantidad")
+    tree.heading("Precio", text="Precio")
+    tree.heading("Proveedor", text="Proveedor")
+    tree.heading("Teléfono", text="Teléfono")
+
+    tree.column("ID", width=30, anchor=tk.CENTER)
+    tree.column("Nombre", width=200, anchor=tk.W)
+    tree.column("Cantidad", width=80, anchor=tk.CENTER)
+    tree.column("Precio", width=100, anchor=tk.CENTER)
+    tree.column("Proveedor", width=150, anchor=tk.W)
+    tree.column("Teléfono", width=100, anchor=tk.CENTER)
+
+    for producto in productos:
+        producto_id, nombre, cantidad, precio, proveedor, telefono = producto
+        if cantidad <= 90:
+            tree.insert("", "end", values=producto, tags=("low_stock",))
+
+    tree.tag_configure("low_stock", background="red", foreground="white")  # Color rojo para productos con stock bajo
+    tree.pack(fill=tk.BOTH, expand=True)
+
+    tk.Button(ventana_mensajes, text="Volver", command=ventana_mensajes.destroy, bg="black", fg="white").pack()
 
 # mostrar_graficos(): Función encargada de mostrar los gráficos de inventario y ventas
 def mostrar_graficos():
