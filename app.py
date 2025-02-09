@@ -5,6 +5,168 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 
+class Database:
+    def __init__(self, db_name="suministros.db"):
+        self.conn = sqlite3.connect(db_name)
+        self.cursor = self.conn.cursor()
+
+    def execute_query(self, query, params=()):
+        """Ejecuta una consulta SQL con parámetros y guarda los cambios"""
+        self.cursor.execute(query, params)
+        self.conn.commit()
+
+    def fetch_all(self, query, params=()):
+        """Ejecuta una consulta y devuelve todos los resultados"""
+        self.cursor.execute(query, params)
+        return self.cursor.fetchall()
+
+    def fetch_one(self, query, params=()):
+        """Ejecuta una consulta y devuelve un solo resultado"""
+        self.cursor.execute(query, params)
+        return self.cursor.fetchone()  # <-- Este método es el que estaba faltando
+
+    def close(self):
+        """Cierra la conexión con la base de datos"""
+        self.conn.close()
+
+
+    def create_tables(self):
+        """Crea las tablas si no existen."""
+        self.cursor.execute('''CREATE TABLE IF NOT EXISTS usuarios (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                usuario TEXT UNIQUE,
+                                clave TEXT,
+                                rol TEXT)''')
+        
+        self.cursor.execute('''CREATE TABLE IF NOT EXISTS productos (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                nombre TEXT,
+                                descripcion TEXT,
+                                cantidad INTEGER,
+                                precio REAL,
+                                ubicacion TEXT,
+                                referencia TEXT,
+                                color TEXT,
+                                proveedor_id INTEGER,
+                                FOREIGN KEY (proveedor_id) REFERENCES proveedores(id))''')
+
+        self.cursor.execute('''CREATE TABLE IF NOT EXISTS proveedores (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                nombre TEXT,
+                                telefono TEXT,
+                                direccion TEXT,
+                                cif TEXT,
+                                email TEXT)''')
+        
+        self.cursor.execute('''CREATE TABLE IF NOT EXISTS ventas (
+                                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                producto_id INTEGER,
+                                cantidad INTEGER,
+                                total REAL,
+                                FOREIGN KEY (producto_id) REFERENCES productos(id))''')
+
+        self.conn.commit()
+
+    def execute_query(self, query, params=()):
+        """Ejecuta una consulta SQL."""
+        self.cursor.execute(query, params)
+        self.conn.commit()
+        return self.cursor
+
+    def fetch_all(self, query, params=()):
+        """Ejecuta una consulta y devuelve todos los resultados."""
+        self.cursor.execute(query, params)
+        return self.cursor.fetchall()
+
+    def close(self):
+        """Cierra la conexión con la base de datos."""
+        self.conn.close()
+
+class Producto:
+    def __init__(self, db):
+        self.db = db
+
+    def obtener_todos(self):
+        """Obtiene todos los productos sin información del proveedor"""
+        query = """
+        SELECT id, nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id 
+        FROM productos
+        """
+        return self.db.fetch_all(query)
+
+    def obtener_todos_con_proveedor(self):
+        """Obtiene todos los productos junto con el nombre del proveedor"""
+        query = """
+        SELECT p.id, p.nombre, p.descripcion, p.cantidad, p.precio, p.ubicacion, 
+               p.referencia, p.color, prov.nombre 
+        FROM productos p 
+        LEFT JOIN proveedores prov ON p.proveedor_id = prov.id
+        """
+        return self.db.fetch_all(query)
+
+    def obtener_por_id(self, producto_id):
+        """Obtiene un producto por su ID"""
+        query = "SELECT * FROM productos WHERE id = ?"
+        return self.db.fetch_one(query, (producto_id,))
+
+    def actualizar(self, producto_id, nombre, descripcion, cantidad, precio, proveedor_id):
+        """Actualiza un producto"""
+        query = """
+        UPDATE productos 
+        SET nombre = ?, descripcion = ?, cantidad = ?, precio = ?, proveedor_id = ? 
+        WHERE id = ?
+        """
+        self.db.execute_query(query, (nombre, descripcion, cantidad, precio, proveedor_id, producto_id))
+
+    def eliminar(self, producto_id):
+        """Elimina un producto"""
+        query = "DELETE FROM productos WHERE id = ?"
+        self.db.execute_query(query, (producto_id,))
+
+    def crear(self, nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id):
+        """Crea un nuevo producto"""
+        query = """
+        INSERT INTO productos (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """
+        self.db.execute_query(query, (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id))
+
+class Proveedor:
+    def __init__(self, db):
+        self.db = db
+
+    def obtener_todos(self):
+        """Obtiene todos los proveedores"""
+        query = "SELECT id, nombre, telefono, direccion, cif, email FROM proveedores"
+        return self.db.fetch_all(query)
+
+    def obtener_por_id(self, proveedor_id):
+        """Obtiene un proveedor por su ID"""
+        query = "SELECT id, nombre, telefono, direccion FROM proveedores WHERE id = ?"
+        return self.db.fetch_one(query, (proveedor_id,))
+
+    def actualizar(self, proveedor_id, nombre, telefono, direccion):
+        """Actualiza los datos de un proveedor"""
+        query = """
+        UPDATE proveedores 
+        SET nombre = ?, telefono = ?, direccion = ? 
+        WHERE id = ?
+        """
+        self.db.execute_query(query, (nombre, telefono, direccion, proveedor_id))
+
+    def eliminar(self, proveedor_id):
+        """Elimina un proveedor"""
+        query = "DELETE FROM proveedores WHERE id = ?"
+        self.db.execute_query(query, (proveedor_id,))
+
+    def crear(self, nombre, telefono, direccion, cif, email):
+        """Crea un nuevo proveedor"""
+        query = """
+        INSERT INTO proveedores (nombre, telefono, direccion, cif, email) 
+        VALUES (?, ?, ?, ?, ?)
+        """
+        self.db.execute_query(query, (nombre, telefono, direccion, cif, email))
+
 DB_NAME = "suministros.db"
 
 intentos_restantes = 3  # Variable global para contar intentos fallidos en el login
@@ -306,14 +468,13 @@ def editar_producto():
     ventana.title("Editar Producto")
     centrar_ventana(ventana, 800, 800)
 
-    conn = conectar_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, nombre FROM productos")
-    productos = cursor.fetchall()
+    # Crear instancias de la base de datos y objetos
+    db = Database()
+    producto = Producto(db)
+    proveedor = Proveedor(db)
 
-    cursor.execute("SELECT id, nombre FROM proveedores")
-    proveedores = cursor.fetchall()
-    conn.close()
+    productos = producto.obtener_todos_con_proveedor()  # Método corregido
+    proveedores = proveedor.obtener_todos()
 
     tk.Label(ventana, text="Selecciona un Producto").pack()
     combo_productos = ttk.Combobox(ventana, values=[f"{p[0]} - {p[1]}" for p in productos])
@@ -340,57 +501,68 @@ def editar_producto():
     combo_proveedores.pack()
 
     def cargar_datos():
-        seleccionado = combo_productos.get().split(" - ")[0]  # Obtiene el ID
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("SELECT nombre, descripcion, cantidad, precio, proveedor_id FROM productos WHERE id=?", (seleccionado,))
-        producto = cursor.fetchone()
-        conn.close()
+        """Carga los datos del producto seleccionado asegurando que la base de datos esté abierta"""
+        seleccionado = combo_productos.get().split(" - ")[0]
+        if not seleccionado:
+            messagebox.showerror("Error", "Debe seleccionar un producto")
+            return
 
-        if producto:
+        # **Crear conexión antes de obtener los datos**
+        db = Database()
+        producto_obj = Producto(db)
+        datos = producto_obj.obtener_por_id(int(seleccionado))
+        db.close()  # Cerrar conexión después de obtener los datos
+
+        if datos:
             entry_nombre.delete(0, tk.END)
-            entry_nombre.insert(0, producto[0])
+            entry_nombre.insert(0, datos[1])
 
             entry_desc.delete(0, tk.END)
-            entry_desc.insert(0, producto[1])
+            entry_desc.insert(0, datos[2])
 
             entry_cantidad.delete(0, tk.END)
-            entry_cantidad.insert(0, producto[2])
+            entry_cantidad.insert(0, datos[3])
 
             entry_precio.delete(0, tk.END)
-            entry_precio.insert(0, producto[3])
+            entry_precio.insert(0, datos[4])
 
-            # Seleccionar proveedor en la lista
+            # Asignar el proveedor correspondiente
             for prov in proveedores:
-                if str(prov[0]) == str(producto[4]):
+                if str(prov[0]) == str(datos[8]):
                     combo_proveedores.set(f"{prov[0]} - {prov[1]}")
                     break
 
     def actualizar_producto():
-        seleccionado = combo_productos.get().split(" - ")[0]  # Obtiene el ID
+        """Actualiza los datos del producto seleccionado"""
+        seleccionado = combo_productos.get().split(" - ")[0]
+        if not seleccionado:
+            messagebox.showerror("Error", "Debe seleccionar un producto")
+            return
+
         nombre = entry_nombre.get()
         descripcion = entry_desc.get()
         cantidad = entry_cantidad.get()
         precio = entry_precio.get()
-        proveedor_id = combo_proveedores.get().split(" - ")[0]  # Obtiene el ID del proveedor
+        proveedor_id = combo_proveedores.get().split(" - ")[0]
 
-        if not cantidad.isdigit() or not precio.replace('.', '', 1).isdigit():
-            messagebox.showerror("Error", "Cantidad y precio deben ser valores numéricos.")
+        if not nombre or not descripcion or not cantidad.isdigit() or not precio.replace('.', '', 1).isdigit():
+            messagebox.showerror("Error", "Todos los campos deben ser llenados correctamente.")
             return
 
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("UPDATE productos SET nombre=?, descripcion=?, cantidad=?, precio=?, proveedor_id=? WHERE id=?", 
-                       (nombre, descripcion, int(cantidad), float(precio), int(proveedor_id), seleccionado))
-        conn.commit()
-        conn.close()
+        # **Crear conexión antes de actualizar**
+        db = Database()
+        producto_obj = Producto(db)
+        producto_obj.actualizar(int(seleccionado), nombre, descripcion, int(cantidad), float(precio), int(proveedor_id))
+        db.close()  # Cerrar conexión después de actualizar
+
         messagebox.showinfo("Éxito", "Producto actualizado correctamente")
         ventana.destroy()
         gestionar_productos()
 
-    tk.Button(ventana, text="Cargar Datos", command=cargar_datos).pack()
-    tk.Button(ventana, text="Actualizar", command=actualizar_producto).pack()
-    tk.Button(ventana, text="Volver", command=lambda: cerrar_y_abrir(ventana, gestionar_productos)).pack()
+    # **Botones**
+    tk.Button(ventana, text="Cargar Datos", command=cargar_datos).pack(pady=5)
+    tk.Button(ventana, text="Actualizar", command=actualizar_producto).pack(pady=5)
+    tk.Button(ventana, text="Volver", command=ventana.destroy).pack(pady=5)
 
 # eliminar_producto(): Función encargada de eliminar un producto de la base de datos
 def eliminar_producto():
@@ -398,24 +570,22 @@ def eliminar_producto():
     ventana.title("Eliminar Producto")
     centrar_ventana(ventana, 800, 800)
 
-    conn = conectar_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, nombre FROM productos")
-    productos = cursor.fetchall()
-    conn.close()
+    db = Database()
+    producto = Producto(db)
+    productos = producto.obtener_todos()
+    db.close()
 
     tk.Label(ventana, text="Selecciona un Producto").pack()
     combo_productos = ttk.Combobox(ventana, values=[f"{p[0]} - {p[1]}" for p in productos])
     combo_productos.pack()
 
     def borrar_producto():
-        seleccionado = combo_productos.get().split(" - ")[0]  # Obtiene el ID
+        seleccionado = int(combo_productos.get().split(" - ")[0])  # Obtiene el ID
+        db = Database()
+        producto = Producto(db)
+        producto.eliminar(seleccionado)
+        db.close()
 
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM productos WHERE id=?", (seleccionado,))
-        conn.commit()
-        conn.close()
         messagebox.showinfo("Éxito", "Producto eliminado correctamente")
         ventana.destroy()
         gestionar_productos()
@@ -428,6 +598,11 @@ def agregar_producto():
     ventana_agregar = tk.Toplevel()
     ventana_agregar.title("Agregar Producto")
     centrar_ventana(ventana_agregar, 800, 800)
+
+    db = Database()
+    proveedor = Proveedor(db)
+    proveedores = proveedor.obtener_todos()
+    db.close()
 
     tk.Label(ventana_agregar, text="Nombre").pack()
     entry_nombre = tk.Entry(ventana_agregar)
@@ -458,71 +633,49 @@ def agregar_producto():
     entry_color.pack()
 
     tk.Label(ventana_agregar, text="Proveedor").pack()
-    entry_proveedor = tk.Entry(ventana_agregar)
-    entry_proveedor.pack()
+    combo_proveedores = ttk.Combobox(ventana_agregar, values=[f"{p[0]} - {p[1]}" for p in proveedores])
+    combo_proveedores.pack()
 
     def guardar_producto():
-        nombre = entry_nombre.get()
-        descripcion = entry_desc.get()
-        cantidad = int(entry_cant.get())
-        precio = float(entry_precio.get())
-        ubicacion = entry_ubicacion.get()
-        referencia = entry_ref.get()
-        color = entry_color.get()
-        proveedor = entry_proveedor.get()
-        
-        conn = conectar_db()
-        cursor = conn.cursor()
-        
-        # Insertar proveedor si no existe
-        cursor.execute("INSERT INTO proveedores (nombre) VALUES (?) ON CONFLICT(nombre) DO NOTHING", (proveedor,))
-        
-        # Obtener el ID del proveedor
-        cursor.execute("SELECT id FROM proveedores WHERE nombre = ?", (proveedor,))
-        proveedor_id = cursor.fetchone()[0]
-        
-        # Insertar producto o actualizar cantidad si ya existe
-        cursor.execute("SELECT id, cantidad FROM productos WHERE nombre = ?", (nombre,))
-        producto_existente = cursor.fetchone()
-        
-        if producto_existente:
-            cursor.execute("UPDATE productos SET cantidad = cantidad + ? WHERE id = ?", (cantidad, producto_existente[0]))
-            messagebox.showinfo("Éxito", f"Se han añadido {cantidad} unidades a {nombre}")
-        else:
-            cursor.execute("INSERT INTO productos (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                          (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id))
-            messagebox.showinfo("Éxito", "Producto agregado correctamente")
-        
-        conn.commit()
-        conn.close()
+        db = Database()
+        producto = Producto(db)
+        proveedor_id = int(combo_proveedores.get().split(" - ")[0])  # Obtiene el ID del proveedor
+
+        producto.crear(
+            entry_nombre.get(),
+            entry_desc.get(),
+            int(entry_cant.get()),
+            float(entry_precio.get()),
+            entry_ubicacion.get(),
+            entry_ref.get(),
+            entry_color.get(),
+            proveedor_id
+        )
+        db.close()
+
+        messagebox.showinfo("Éxito", "Producto agregado correctamente")
         ventana_agregar.destroy()
         gestionar_productos()
-
 
     tk.Button(ventana_agregar, text="Guardar", command=guardar_producto).pack()
     tk.Button(ventana_agregar, text="Volver", command=lambda: cerrar_y_abrir(ventana_agregar, gestionar_productos)).pack()
 
 # ver_inventario(): Función encargada de mostrar el inventario de productos
 def ver_inventario():
-    ventana_inv = tk.Toplevel(ventana)
+    ventana_inv = tk.Toplevel()
     ventana_inv.title("Inventario")
     centrar_ventana(ventana_inv, 1200, 1200)
-    
-    conn = conectar_db()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT p.id, p.nombre, p.descripcion, p.cantidad, p.precio, p.ubicacion, p.referencia, p.color, prov.nombre 
-        FROM productos p 
-        LEFT JOIN proveedores prov ON p.id % 2 + 1 = prov.id
-    """)
-    productos = cursor.fetchall()
-    conn.close()
-    
+
+    db = Database()
+    producto = Producto(db)
+    productos = producto.obtener_todos_con_proveedor()
+    db.close()
+
     frame = tk.Frame(ventana_inv)
     frame.pack(fill=tk.BOTH, expand=True)
-    
+
     tree = ttk.Treeview(frame, columns=("ID", "Nombre", "Descripción", "Cantidad", "Precio", "Ubicación", "Referencia", "Color", "Proveedor"), show="headings")
-    
+
     tree.heading("ID", text="ID")
     tree.heading("Nombre", text="Nombre")
     tree.heading("Descripción", text="Descripción")
@@ -532,7 +685,7 @@ def ver_inventario():
     tree.heading("Referencia", text="Referencia")
     tree.heading("Color", text="Color")
     tree.heading("Proveedor", text="Proveedor")
-    
+
     tree.column("ID", width=30, anchor=tk.CENTER)
     tree.column("Nombre", width=150, anchor=tk.W)
     tree.column("Descripción", width=200, anchor=tk.W)
@@ -542,17 +695,17 @@ def ver_inventario():
     tree.column("Referencia", width=100, anchor=tk.W)
     tree.column("Color", width=80, anchor=tk.CENTER)
     tree.column("Proveedor", width=150, anchor=tk.W)
-    
+
     for i, producto in enumerate(productos):
         tag = "even" if i % 2 == 0 else "odd"
         tree.insert("", "end", values=producto, tags=(tag,))
-    
+
     tree.tag_configure("even", background="#E6E6E6")
     tree.tag_configure("odd", background="#C0C0C0")
-    
+
     tree.pack(fill=tk.BOTH, expand=True)
-    
-    tk.Button(ventana_inv, text="Volver", command=lambda: cerrar_y_abrir(ventana_inv, abrir_admin)).pack()
+
+    tk.Button(ventana_inv, text="Volver", command=ventana_inv.destroy).pack()
 
 # gestionar_proveedores(): Función encargada de gestionar los proveedores
 def gestionar_proveedores():
@@ -572,11 +725,10 @@ def editar_proveedor():
     ventana.title("Editar Proveedor")
     centrar_ventana(ventana, 800, 800)
 
-    conn = conectar_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, nombre FROM proveedores")
-    proveedores = cursor.fetchall()
-    conn.close()
+    db = Database()
+    proveedor = Proveedor(db)
+    proveedores = proveedor.obtener_todos()
+    db.close()
 
     tk.Label(ventana, text="Selecciona un Proveedor").pack()
     combo_proveedores = ttk.Combobox(ventana, values=[f"{p[0]} - {p[1]}" for p in proveedores])
@@ -595,34 +747,33 @@ def editar_proveedor():
     entry_direccion.pack()
 
     def cargar_datos():
-        seleccionado = combo_proveedores.get().split(" - ")[0]  # Obtiene el ID
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("SELECT nombre, telefono, direccion FROM proveedores WHERE id=?", (seleccionado,))
-        proveedor = cursor.fetchone()
-        conn.close()
+        seleccionado = int(combo_proveedores.get().split(" - ")[0])  # Obtiene el ID
+        db = Database()
+        proveedor = Proveedor(db)
+        datos = proveedor.obtener_por_id(seleccionado)
+        db.close()
 
-        if proveedor:
+        if datos:
             entry_nombre.delete(0, tk.END)
-            entry_nombre.insert(0, proveedor[0])
+            entry_nombre.insert(0, datos[1])
 
             entry_telefono.delete(0, tk.END)
-            entry_telefono.insert(0, proveedor[1])
+            entry_telefono.insert(0, datos[2])
 
             entry_direccion.delete(0, tk.END)
-            entry_direccion.insert(0, proveedor[2])
+            entry_direccion.insert(0, datos[3])
 
     def actualizar_proveedor():
-        seleccionado = combo_proveedores.get().split(" - ")[0]  # Obtiene el ID
+        seleccionado = int(combo_proveedores.get().split(" - ")[0])  # Obtiene el ID
         nombre = entry_nombre.get()
         telefono = entry_telefono.get()
         direccion = entry_direccion.get()
 
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("UPDATE proveedores SET nombre=?, telefono=?, direccion=? WHERE id=?", (nombre, telefono, direccion, seleccionado))
-        conn.commit()
-        conn.close()
+        db = Database()
+        proveedor = Proveedor(db)
+        proveedor.actualizar(seleccionado, nombre, telefono, direccion)
+        db.close()
+
         messagebox.showinfo("Éxito", "Proveedor actualizado correctamente")
         ventana.destroy()
         gestionar_proveedores()
@@ -637,24 +788,23 @@ def eliminar_proveedor():
     ventana.title("Eliminar Proveedor")
     centrar_ventana(ventana, 800, 800)
 
-    conn = conectar_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, nombre FROM proveedores")
-    proveedores = cursor.fetchall()
-    conn.close()
+    db = Database()
+    proveedor = Proveedor(db)
+    proveedores = proveedor.obtener_todos()
+    db.close()
 
     tk.Label(ventana, text="Selecciona un Proveedor").pack()
     combo_proveedores = ttk.Combobox(ventana, values=[f"{p[0]} - {p[1]}" for p in proveedores])
     combo_proveedores.pack()
 
     def borrar_proveedor():
-        seleccionado = combo_proveedores.get().split(" - ")[0]  # Obtiene el ID
+        seleccionado = int(combo_proveedores.get().split(" - ")[0])  # Obtiene el ID
 
-        conn = conectar_db()
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM proveedores WHERE id=?", (seleccionado,))
-        conn.commit()
-        conn.close()
+        db = Database()
+        proveedor = Proveedor(db)
+        proveedor.eliminar(seleccionado)
+        db.close()
+
         messagebox.showinfo("Éxito", "Proveedor eliminado correctamente")
         ventana.destroy()
         gestionar_proveedores()
@@ -694,25 +844,20 @@ def agregar_proveedor():
         direccion = entry_direccion.get().strip()
         cif = entry_cif.get().strip()
         email = entry_email.get().strip()
-        
+
         if not nombre or not telefono or not direccion or not cif or not email:
             messagebox.showerror("Error", "Todos los campos son obligatorios.")
             return
         
-        conn = conectar_db()
-        cursor = conn.cursor()
-        try:
-            cursor.execute("INSERT INTO proveedores (nombre, telefono, direccion, cif, email) VALUES (?, ?, ?, ?, ?)",
-                           (nombre, telefono, direccion, cif, email))
-            conn.commit()
-            messagebox.showinfo("Éxito", "Proveedor agregado correctamente")
-            ventana_proveedor.destroy()  # Cierra la ventana actual
-            gestionar_proveedores()  # Vuelve a la ventana de gestión de proveedores
-        except sqlite3.IntegrityError:
-            messagebox.showerror("Error", "El proveedor ya existe.")
-        finally:
-            conn.close()
-    
+        db = Database()
+        proveedor = Proveedor(db)
+        proveedor.crear(nombre, telefono, direccion, cif, email)
+        db.close()
+
+        messagebox.showinfo("Éxito", "Proveedor agregado correctamente")
+        ventana_proveedor.destroy()
+        gestionar_proveedores()
+
     tk.Button(ventana_proveedor, text="Guardar", command=guardar_proveedor).pack()
     tk.Button(ventana_proveedor, text="Volver", command=lambda: cerrar_y_abrir(ventana_proveedor, gestionar_proveedores)).pack()
 
