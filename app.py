@@ -5,168 +5,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 
-class Database:
-    def __init__(self, db_name="suministros.db"):
-        self.conn = sqlite3.connect(db_name)
-        self.cursor = self.conn.cursor()
+from database import Database
+from producto import Producto
+from proveedor import Proveedor
 
-    def execute_query(self, query, params=()):
-        """Ejecuta una consulta SQL con parámetros y guarda los cambios"""
-        self.cursor.execute(query, params)
-        self.conn.commit()
+# Crear instancia de la base de datos
+db = Database()
+db.create_tables()
 
-    def fetch_all(self, query, params=()):
-        """Ejecuta una consulta y devuelve todos los resultados"""
-        self.cursor.execute(query, params)
-        return self.cursor.fetchall()
+# Crear instancias de Producto y Proveedor
+producto = Producto(db)
+proveedor = Proveedor(db)
 
-    def fetch_one(self, query, params=()):
-        """Ejecuta una consulta y devuelve un solo resultado"""
-        self.cursor.execute(query, params)
-        return self.cursor.fetchone()  # <-- Este método es el que estaba faltando
-
-    def close(self):
-        """Cierra la conexión con la base de datos"""
-        self.conn.close()
-
-
-    def create_tables(self):
-        """Crea las tablas si no existen."""
-        self.cursor.execute('''CREATE TABLE IF NOT EXISTS usuarios (
-                                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                usuario TEXT UNIQUE,
-                                clave TEXT,
-                                rol TEXT)''')
-        
-        self.cursor.execute('''CREATE TABLE IF NOT EXISTS productos (
-                                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                nombre TEXT,
-                                descripcion TEXT,
-                                cantidad INTEGER,
-                                precio REAL,
-                                ubicacion TEXT,
-                                referencia TEXT,
-                                color TEXT,
-                                proveedor_id INTEGER,
-                                FOREIGN KEY (proveedor_id) REFERENCES proveedores(id))''')
-
-        self.cursor.execute('''CREATE TABLE IF NOT EXISTS proveedores (
-                                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                nombre TEXT,
-                                telefono TEXT,
-                                direccion TEXT,
-                                cif TEXT,
-                                email TEXT)''')
-        
-        self.cursor.execute('''CREATE TABLE IF NOT EXISTS ventas (
-                                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                producto_id INTEGER,
-                                cantidad INTEGER,
-                                total REAL,
-                                FOREIGN KEY (producto_id) REFERENCES productos(id))''')
-
-        self.conn.commit()
-
-    def execute_query(self, query, params=()):
-        """Ejecuta una consulta SQL."""
-        self.cursor.execute(query, params)
-        self.conn.commit()
-        return self.cursor
-
-    def fetch_all(self, query, params=()):
-        """Ejecuta una consulta y devuelve todos los resultados."""
-        self.cursor.execute(query, params)
-        return self.cursor.fetchall()
-
-    def close(self):
-        """Cierra la conexión con la base de datos."""
-        self.conn.close()
-
-class Producto:
-    def __init__(self, db):
-        self.db = db
-
-    def obtener_todos(self):
-        """Obtiene todos los productos sin información del proveedor"""
-        query = """
-        SELECT id, nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id 
-        FROM productos
-        """
-        return self.db.fetch_all(query)
-
-    def obtener_todos_con_proveedor(self):
-        """Obtiene todos los productos junto con el nombre del proveedor"""
-        query = """
-        SELECT p.id, p.nombre, p.descripcion, p.cantidad, p.precio, p.ubicacion, 
-               p.referencia, p.color, prov.nombre 
-        FROM productos p 
-        LEFT JOIN proveedores prov ON p.proveedor_id = prov.id
-        """
-        return self.db.fetch_all(query)
-
-    def obtener_por_id(self, producto_id):
-        """Obtiene un producto por su ID"""
-        query = "SELECT * FROM productos WHERE id = ?"
-        return self.db.fetch_one(query, (producto_id,))
-
-    def actualizar(self, producto_id, nombre, descripcion, cantidad, precio, proveedor_id):
-        """Actualiza un producto"""
-        query = """
-        UPDATE productos 
-        SET nombre = ?, descripcion = ?, cantidad = ?, precio = ?, proveedor_id = ? 
-        WHERE id = ?
-        """
-        self.db.execute_query(query, (nombre, descripcion, cantidad, precio, proveedor_id, producto_id))
-
-    def eliminar(self, producto_id):
-        """Elimina un producto"""
-        query = "DELETE FROM productos WHERE id = ?"
-        self.db.execute_query(query, (producto_id,))
-
-    def crear(self, nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id):
-        """Crea un nuevo producto"""
-        query = """
-        INSERT INTO productos (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """
-        self.db.execute_query(query, (nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id))
-
-class Proveedor:
-    def __init__(self, db):
-        self.db = db
-
-    def obtener_todos(self):
-        """Obtiene todos los proveedores"""
-        query = "SELECT id, nombre, telefono, direccion, cif, email FROM proveedores"
-        return self.db.fetch_all(query)
-
-    def obtener_por_id(self, proveedor_id):
-        """Obtiene un proveedor por su ID"""
-        query = "SELECT id, nombre, telefono, direccion FROM proveedores WHERE id = ?"
-        return self.db.fetch_one(query, (proveedor_id,))
-
-    def actualizar(self, proveedor_id, nombre, telefono, direccion):
-        """Actualiza los datos de un proveedor"""
-        query = """
-        UPDATE proveedores 
-        SET nombre = ?, telefono = ?, direccion = ? 
-        WHERE id = ?
-        """
-        self.db.execute_query(query, (nombre, telefono, direccion, proveedor_id))
-
-    def eliminar(self, proveedor_id):
-        """Elimina un proveedor"""
-        query = "DELETE FROM proveedores WHERE id = ?"
-        self.db.execute_query(query, (proveedor_id,))
-
-    def crear(self, nombre, telefono, direccion, cif, email):
-        """Crea un nuevo proveedor"""
-        query = """
-        INSERT INTO proveedores (nombre, telefono, direccion, cif, email) 
-        VALUES (?, ?, ?, ?, ?)
-        """
-        self.db.execute_query(query, (nombre, telefono, direccion, cif, email))
-
+# Ahora puedes usar las funciones sin problemas
+productos = producto.obtener_todos_con_proveedor()
+proveedores = proveedor.obtener_todos()
+ 
 DB_NAME = "suministros.db"
 
 intentos_restantes = 3  # Variable global para contar intentos fallidos en el login
@@ -562,7 +416,7 @@ def editar_producto():
     # **Botones**
     tk.Button(ventana, text="Cargar Datos", command=cargar_datos).pack(pady=5)
     tk.Button(ventana, text="Actualizar", command=actualizar_producto).pack(pady=5)
-    tk.Button(ventana, text="Volver", command=ventana.destroy).pack(pady=5)
+    tk.Button(ventana, text="Volver", command=lambda: cerrar_y_abrir(ventana, gestionar_productos)).pack()
 
 # eliminar_producto(): Función encargada de eliminar un producto de la base de datos
 def eliminar_producto():
@@ -570,6 +424,7 @@ def eliminar_producto():
     ventana.title("Eliminar Producto")
     centrar_ventana(ventana, 800, 800)
 
+    # Crear conexión y obtener productos
     db = Database()
     producto = Producto(db)
     productos = producto.obtener_todos()
