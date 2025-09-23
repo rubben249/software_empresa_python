@@ -121,12 +121,9 @@ Si quieres reiniciar la BD, puedes eliminar `suministros.db` y la aplicación re
 
 ## Sugerencias de mejoras (ideas para próximas versiones)
 
-- Añadir un `requirements.txt` oficial (si aceptas, lo genero).
 - Añadir tests unitarios para funciones de `metodos.py`, `producto.py` y `database.py`.
 - Externalizar configuración (p. ej. ruta BD) mediante un `config.yaml` o variables de entorno.
-- Añadir exportación a CSV/XLSX de inventario y ventas.
 - Internationalización (i18n) para soportar varios idiomas.
-- Mejor manejo de dependencias en `setup.py` para compatibilidad Windows (usar `sys.platform`).
 - Añadir un instalador o un ejecutable con PyInstaller para distribuir a usuarios sin Python.
 
 ---
