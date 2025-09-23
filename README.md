@@ -1,30 +1,30 @@
 # software_empresa_python
 
-Pequeña aplicación de gestión de suministros con interfaz gráfica (Tkinter) y base de datos SQLite.  
-Incluye: gestión de productos y proveedores, registro de ventas, gráficas con `matplotlib` y persistencia en `suministros.db`.
+Small supply management application with a graphical interface (Tkinter) and SQLite database.  
+Includes: product and supplier management, sales records, charts with `matplotlib`, and persistence in `suministros.db`.
 
 ---
 
-## 🚀 Características principales
+## 🚀 Main Features
 
-- Interfaz gráfica desarrollada con **Tkinter**.
-- Base de datos **SQLite** (`suministros.db`) para productos, proveedores y ventas.
-- Módulos organizados: `app.py`, `metodos.py`, `producto.py`, `proveedor.py`, `database.py`.
-- Visualización de datos con **matplotlib** y cálculos con **numpy**.
-- Script `setup.py` que crea un entorno virtual e instala dependencias (opcional).
+- Graphical interface built with **Tkinter**.
+- **SQLite** database (`suministros.db`) for products, suppliers, and sales.
+- Organized modules: `app.py`, `metodos.py`, `producto.py`, `proveedor.py`, `database.py`.
+- Data visualization with **matplotlib** and calculations with **numpy**.
+- `setup.py` script to create a virtual environment and install dependencies (optional).
 
 ---
 
-## Requisitos
+## Requirements
 
-- Python 3.8+ (se recomienda 3.10+).
-- Módulos (puedes instalarlos manualmente o con el archivo `requirements.txt` sugerido abajo):
+- Python 3.8+ (3.10+ recommended).
+- Modules (install manually or with the suggested `requirements.txt` below):
   - `matplotlib`
   - `numpy`
-  - `Pillow` (si se van a manipular imágenes)
-- `tkinter` y `sqlite3` (incluidos en la mayoría de distribuciones de Python).
+  - `Pillow` (if handling images)
+- `tkinter` and `sqlite3` (included in most Python distributions).
 
-**requirements.txt sugerido**
+**Suggested requirements.txt**
 ```
 matplotlib
 numpy
@@ -33,9 +33,9 @@ Pillow
 
 ---
 
-## Instalación y ejecución
+## Installation and Execution
 
-### Opción A — (recomendado) Crear entorno virtual y ejecutar manualmente
+### Option A — (recommended) Create a virtual environment and run manually
 
 Linux / macOS:
 ```bash
@@ -48,68 +48,68 @@ python app.py
 Windows (PowerShell):
 ```powershell
 python -m venv env
-.\env\Scripts\Activate.ps1      # o .\env\Scriptsctivate.bat en cmd
+.\env\Scripts\Activate.ps1      # or .\env\Scriptsctivate.bat in cmd
 pip install -r requirements.txt
 python app.py
 ```
 
-### Opción B — Usar `setup.py` incluido
-> `setup.py` en el proyecto crea un venv y ejecuta `app.py`. Si prefieres este flujo, simplemente:
+### Option B — Use included `setup.py`
+> `setup.py` in the project creates a venv and runs `app.py`. If you prefer this workflow, simply:
 ```bash
 python setup.py
 ```
-> Nota: `setup.py` asume rutas típicas de entorno virtual en Linux (env/bin). En Windows ajusta manualmente o instala dependencias y corre `app.py` como en la Opción A.
+> Note: `setup.py` assumes typical Linux venv paths (env/bin). On Windows adjust manually or install dependencies and run `app.py` as in Option A.
 
 ---
 
-## Uso básico
+## Basic Usage
 
-1. Inicia la aplicación (`python app.py`).
-2. Usa la interfaz para:
-   - Añadir / editar / eliminar **productos**.
-   - Añadir / editar / eliminar **proveedores**.
-   - Registrar ventas (se guarda en la tabla `ventas`).
-3. Las gráficas y reportes se generan con `matplotlib` (desde la GUI).
+1. Start the application (`python app.py`).
+2. Use the interface to:
+   - Add / edit / delete **products**.
+   - Add / edit / delete **suppliers**.
+   - Register sales (saved in the `ventas` table).
+3. Charts and reports are generated with `matplotlib` (from the GUI).
 
 ---
 
-## Estructura del proyecto (resumen)
+## Project Structure (summary)
 
 ```
 software_empresa_python-main/
-├─ app.py               # Punto de entrada y GUI principal
-├─ metodos.py           # Funciones/operaciones sobre datos y GUI auxiliares
-├─ producto.py          # Clase/función para operaciones de productos
-├─ proveedor.py         # Clase/función para operaciones de proveedores
-├─ database.py          # Clase Database (SQLite wrapper)
-├─ setup.py             # Script para crear venv e instalar dependencias
-├─ suministros.db       # Base de datos SQLite (si está incluida)
-├─ README.md            # (este archivo)
-└─ Proyecto_Final_...pdf # Documentación/entrega externa
+├─ app.py               # Entry point and main GUI
+├─ metodos.py           # Functions/operations on data and GUI helpers
+├─ producto.py          # Class/functions for product operations
+├─ proveedor.py         # Class/functions for supplier operations
+├─ database.py          # Database class (SQLite wrapper)
+├─ setup.py             # Script to create venv and install dependencies
+├─ suministros.db       # SQLite database (if included)
+├─ README.md            # (this file)
+└─ Proyecto_Final_...pdf # Documentation/final report
 ```
 
 ---
 
-## Base de datos
+## Database
 
-- Archivo: `suministros.db` (SQLite)
-- Tablas principales:
-  - `productos` (id, nombre, descripcion, cantidad, precio, ubicacion, referencia, color, proveedor_id, ...)
-  - `proveedores` (id, nombre, telefono, direccion, cif, email, ...)
-  - `ventas` (id, producto_id, cantidad, total, ...)
+- File: `suministros.db` (SQLite)
+- Main tables:
+  - `productos` (id, name, description, quantity, price, location, reference, color, supplier_id, ...)
+  - `proveedores` (id, name, phone, address, tax_id, email, ...)
+  - `ventas` (id, product_id, quantity, total, ...)
 
-Si quieres reiniciar la BD, puedes eliminar `suministros.db` y la aplicación recreará las tablas al iniciarse (según la lógica de `Database.create_tables()` y/o inicialización implementada).
+If you want to reset the DB, you can delete `suministros.db` and the application will recreate the tables on startup (according to `Database.create_tables()` logic and/or initialization).
 
 ---
 
-## Ejemplos rápidos
+## Quick Examples
 
-- **Iniciar aplicación**:
+- **Start application**:
   ```bash
   python app.py
   ```
 
-- **Crear entorno + ejecutar** (Linux/macOS):
+- **Create venv + run** (Linux/macOS):
   ```bash
   python3 -m venv env
   source env/bin/activate
@@ -119,26 +119,22 @@ Si quieres reiniciar la BD, puedes eliminar `suministros.db` y la aplicación re
 
 ---
 
-## Sugerencias de mejoras (ideas para próximas versiones)
+## Improvement Suggestions (future versions)
 
-- Añadir tests unitarios para funciones de `metodos.py`, `producto.py` y `database.py`.
-- Externalizar configuración (p. ej. ruta BD) mediante un `config.yaml` o variables de entorno.
-- Internationalización (i18n) para soportar varios idiomas.
-- Añadir un instalador o un ejecutable con PyInstaller para distribuir a usuarios sin Python.
-
----
-
-## Cómo contribuir
-
-1. Haz un fork del repositorio.
-2. Crea una rama feature: `git checkout -b feat/nueva-funcion`.
-3. Realiza cambios, añade tests y abre un pull request describiendo el cambio.
+- Add unit tests for functions in `metodos.py`, `producto.py`, and `database.py`.
+- Externalize configuration (e.g., DB path) via a `config.yaml` or environment variables.
+- Internationalization (i18n) for multiple languages.
+- Add an installer or executable with PyInstaller for users without Python.
 
 ---
 
-## Contacto
+## How to Contribute
 
-Si quieres que prepare el `requirements.txt`, un bloque de badges, o que adapte el `setup.py` para Windows, dímelo y lo preparo.  
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feat/new-feature`.
+3. Make changes, add tests, and open a pull request describing the update.
 
 ---
+
+## Video
 https://youtu.be/9X64pzXCgbo
